@@ -2,7 +2,7 @@
 
 // ───────────── state ─────────────
 const S = {
-  view: "home",        // home | builder | plans | builds | applied | session | setup | settings | agent
+  view: "home",        // home | builder | plans | builds | govern | applied | session | setup | settings | agent
   status: null,        // { ready, checks, agent, agents, workspace }
   settings: null,      // the person's app and agent choices
   skills: undefined,   // the Coalesce skills sessions load (undefined until fetched)
@@ -170,13 +170,13 @@ function nodeFromPath(p) {
 }
 
 // A thread's stages, left to right. Threads from before plans existed have no phase and start at Build.
-const STAGES = ["Draft", "Plan", "Build", "Validate", "Review", "Apply"];
+const STAGES = ["Define", "Plan", "Build", "Validate", "Govern", "Apply"];
 const planning = (r) => r.phase === "plan";
 function stageOf(r) {
   if (r.status === "kept") return { at: 6, label: "Applied", cls: "ok" };
   if (r.status === "discarded") return { at: -1, label: "Discarded", cls: "none" };
   if (r.status === "plan") return { at: 1, label: "Plan · needs approval", cls: "attn", you: true };
-  if (r.status === "review") return { at: 4, label: "Build · needs review", cls: "attn", you: true };
+  if (r.status === "review") return { at: 4, label: "Govern · needs review", cls: "attn", you: true };
   if (planning(r)) return { at: 1, label: "Plan · in progress", cls: "live" };
   return r.fixing ? { at: 3, label: "Build · validating", cls: "live" } : { at: 2, label: "Build · in progress", cls: "live" };
 }
@@ -189,14 +189,17 @@ const isOpen = (r) => r.status === "running" || r.status === "review" || r.statu
 const needsYou = (r) => r.status === "review" || r.status === "plan";
 
 // The rail's step pages, which are also the columns of Home's timeline. Each gathers some of a
-// thread's stages: Builds holds building, validating and ready to review.
+// thread's stages: Build holds building and validating; Govern holds builds ready to review and apply.
 const LANES = {
-  plans: { name: "Plans", icon: "doc", stages: [1],
+  plans: { name: "Plan", icon: "doc", stages: [1],
     sub: "Plans the agent is writing, or waiting for your approval. Nothing is built until you approve.",
     yours: "Needs approval", busy: "In progress", empty: "No plans right now. Describe what you want on Home." },
-  builds: { name: "Builds", icon: "layers", stages: [2, 3, 4],
-    sub: "Approved plans the agent is building, and builds ready for you to review and apply.",
-    yours: "Needs review", busy: "In progress", empty: "Nothing building. Approve a plan to start one." },
+  builds: { name: "Build", icon: "layers", stages: [2, 3],
+    sub: "Approved plans the agent is building and validating.",
+    yours: "Needs attention", busy: "In progress", empty: "Nothing building. Approve a plan to start one." },
+  govern: { name: "Govern", icon: "shield", stages: [4],
+    sub: "Completed builds ready for you to review checks, standards, and apply to your workspace.",
+    yours: "Needs review", busy: "In progress", empty: "Nothing waiting for review." },
   applied: { name: "Applied", icon: "check", stages: [6], sub: "Pipelines added to your workspace.",
     empty: "Nothing applied yet." },
 };
@@ -245,8 +248,8 @@ function renderRail() {
     <button class="brand" data-go="home"><img class="m" src="coalesce-mark.svg" alt="">Build with Agents</button>
     <button class="nav ${S.view === "home" ? "on" : ""}" data-go="home">${icon("home")}Home</button>
     <div class="steps-nav">
-      <button class="nav step ${S.view === "builder" ? "on" : ""}" data-go="builder">${icon("pencil")}Drafts</button>
-      ${lane("plans")}${lane("builds")}${lane("applied")}
+      <button class="nav step ${S.view === "builder" ? "on" : ""}" data-go="builder">${icon("pencil")}Define</button>
+      ${lane("plans")}${lane("builds")}${lane("govern")}${lane("applied")}
     </div>
     <div class="grp ${closed ? "closed" : ""}">
       <button class="tg" id="toggle-runs">${icon("chevron")}Threads</button>
@@ -667,7 +670,7 @@ function renderHome() {
           <span class="ws" title="The agent works in a private copy of this workspace. Nothing changes here until you apply it.">${icon("folder")}${esc(ws?.name || "your workspace")}</span>`,
       })}
       <div class="under">
-        <a href="#" class="more" data-go="builder">Prefer a guided form? Draft it step by step</a>
+        <a href="#" class="more" data-go="builder">Prefer a guided form? Define it step by step</a>
         <span class="t3">The agent plans first. Nothing is built until you approve.</span>
       </div>
       ${S.error ? `<div class="notice err">${esc(S.error)}</div>` : ""}
@@ -676,9 +679,10 @@ function renderHome() {
     ${open.length ? section("Open threads", `<div class="tgrid">${open.map((r) => threadCard(r)).join("")}</div>`, { side: `<span class="tally">${tally}</span>` }) : `<p class="tally">${tally}</p>`}
     ${applied.length ? section("Applied", `<div class="panel">${applied.slice(0, 6).map(sessionRow).join("")}</div>`) : ""}` : `
     <div class="steps">
-      <div><b>1. Describe it</b>What you need, in your own words. Rough is fine.</div>
-      <div><b>2. Approve the plan</b>The agent reads your workspace and proposes the nodes. Settle its questions, then approve.</div>
-      <div><b>3. Review and apply</b>It builds in a private copy and Coalesce validates it. Review, then apply it to your workspace.</div>
+      <div><b>1. Define</b>Describe what you need, attach a spec, or use the guided form. Rough is fine.</div>
+      <div><b>2. Plan</b>The agent reads your workspace and proposes the nodes. Settle its questions, then approve.</div>
+      <div><b>3. Build</b>It builds in a private copy of your workspace and Coalesce validates it.</div>
+      <div><b>4. Govern</b>Review the nodes, checks, and standards, then apply to your workspace.</div>
     </div>`}`, true);
 
   const spec = $("#spec");
@@ -695,7 +699,7 @@ function renderHome() {
   $("#file").addEventListener("change", (e) => e.target.files[0] && loadFile(e.target.files[0]));
 }
 
-// ───────────── drafts ─────────────
+// ───────────── define ─────────────
 // A guided way in for people without a spec, laid out as a sketch of the pipeline: the nodes it
 // starts from, the steps the agent works out, and what it should produce. Rules, exclusions and
 // checks are one optional note: most pipelines start without them.
@@ -766,7 +770,7 @@ function renderBuilder() {
   const n = S.status?.workspace?.nodeList?.length || 0;
   const has = Boolean(builderSpec());
   page(`
-    ${pageHead("Draft a pipeline", "Sketch the pipeline you want. Rough is fine: anything you leave open, the agent asks about in its plan.")}
+    ${pageHead("Define a pipeline", "Sketch the pipeline you want. Rough is fine: anything you leave open, the agent asks about in its plan.")}
     <div class="bstep two">
       <label><span class="bq">Name it</span>${field("what", "A short name for the pipeline")}</label>
       <label><span class="bq">Who's it for?</span>${field("why", "Who uses it, and what they decide with it")}</label>
@@ -828,13 +832,13 @@ function planFromBuilder(btn) {
 }
 
 // ───────────── stage timeline ─────────────
-// Home's overview, in the rail's words: Drafts, then a column per step page, each with its count
+// Home's overview, in the rail's words: Define, then a column per step page, each with its count
 // and its threads.
 function timeline() {
   const draft = builderSpec()
     ? `<a href="#" class="tl-more" data-go="builder">One in progress</a>`
     : store("spec-draft") ? `<span class="tl-more">One in the box below</span>` : "";
-  const cols = [`<li class="${draft ? "has" : ""}"><i></i><a href="#" class="tl-h" data-go="builder">Drafts</a><div class="tl-list">${draft}</div></li>`];
+  const cols = [`<li class="${draft ? "has" : ""}"><i></i><a href="#" class="tl-h" data-go="builder">Define</a><div class="tl-list">${draft}</div></li>`];
   for (const [key, l] of Object.entries(LANES)) {
     const rs = S.runs.filter((r) => laneOf(r) === key);
     const yours = rs.some(needsYou);
@@ -1839,7 +1843,7 @@ initResize();
   const id = (at.match(/run=([\w-]+)/) || [])[1];
   if (!status.ready || location.hash === "#setup" || (!store("setup-done") && !S.runs.length)) return go("setup");
   if (id && S.runs.some((r) => r.id === id)) return openSession(id);
-  if (at === "#review") return go("plans");
-  if (["#settings", "#agent", "#builder", "#plans", "#builds", "#applied"].includes(at)) return go(at.slice(1));
+  if (at === "#review") return go("govern");
+  if (["#settings", "#agent", "#builder", "#plans", "#builds", "#govern", "#applied"].includes(at)) return go(at.slice(1));
   go("home");
 })();

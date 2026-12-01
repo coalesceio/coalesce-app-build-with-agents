@@ -214,7 +214,7 @@ body.resizing { cursor: col-resize; user-select: none; }
 .composer .go:disabled { background: var(--border-strong); color: #fff; cursor: default; }
 .composer .go svg.i { stroke-width: 2; }
 .under { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
-.steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
 .steps div { background: var(--sunk); border-radius: var(--r-lg); box-shadow: inset 0 0 0 1px var(--border); padding: 12px 14px; font-size: 12.5px; line-height: 18px; color: var(--text-2); }
 .steps b { display: block; color: var(--text); font-weight: 500; font-size: 13px; margin-bottom: 2px; }
 
@@ -395,7 +395,7 @@ button.nchip:hover b { color: var(--link); }
 .rv-foot { position: sticky; bottom: 0; display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-top: 1px solid var(--border); background: var(--sunk); font-size: 12.5px; }
 .rv-foot .t3 { flex: 1; }
 
-/* ───────────── stages: Spec → Plan → Build → Validate → Review → Apply ───────────── */
+/* ───────────── stages: Define → Plan → Build → Validate → Govern → Apply ───────────── */
 .stages { list-style: none; margin: 0; padding: 10px 16px 12px; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; border-bottom: 1px solid var(--border); flex: none; }
 .stages li { display: grid; gap: 6px; font-size: 12px; line-height: 16px; color: var(--text-3); min-width: 0; }
 .stages li i { display: block; height: 3px; border-radius: 2px; background: var(--border); }
@@ -455,7 +455,7 @@ button.nchip:hover b { color: var(--link); }
 .outs .more svg.i { width: 12px; height: 12px; }
 
 /* ───────────── Home timeline: threads per stage ───────────── */
-.timeline { padding: 0; border: 0; gap: 14px; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.timeline { padding: 0; border: 0; gap: 14px; grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .timeline li { gap: 7px; align-content: start; }
 .timeline li.has { color: var(--text-2); }
 .timeline li.has i { background: var(--primary); opacity: .45; }
