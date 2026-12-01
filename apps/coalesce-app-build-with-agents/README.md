@@ -10,7 +10,7 @@ A Coalesce workspace app. Describe the pipelines you need, or attach a spec, and
 
 ## How it works
 
-- Each request is a thread that moves through Draft, Plan, Build, Validate, Review and Apply.
+- Each request is a thread that moves through Define, Plan, Build, Validate, Govern and Apply.
 - A thread works in two copies of the workspace: one as it was when the thread started, and one the agent writes to. The changes are the difference between them. Apply copies only those files into your workspace, uncommitted, and can take them back out until you commit.
 - Agents use the bundled [Coalesce Platform Skills](https://github.com/Coalesce-Software-Inc/coalesce-platform-skills) (`vendor/`; update them with `scripts/update-skills.sh <tag>`). They work with file tools only: no shell and no network tools.
 - Threads are kept in `~/.coa/apps/build-with-agents/`, outside the workspace. The agent conversations are ordinary Claude Code or Cortex Code sessions.

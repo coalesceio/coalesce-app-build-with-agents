@@ -4,6 +4,9 @@ All notable changes to the Build with Agents app. Format follows [Keep a Changel
 
 ## [Unreleased]
 
+### Changed
+- **Renamed workflow steps to Define, Plan, Build, and Govern.** Renamed **Draft / Drafts** to **Define**, gave **Govern** its own step in the sidebar and Home timeline (alongside **Plan**, **Build**, and **Applied**), and updated the Home overview, thread stage bar, and docs to match.
+
 ## [0.2.1] - 2026-11-19
 
 ### Fixed
